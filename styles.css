@@ -141,3 +141,9 @@ b.blue { background: #5B9BFF; } b.green { background: #3DD68C; } b.gold { backgr
 .cta-box p { margin: 0; }
 .when { color: #F5B942; }
 .fy { font-size: 15px; margin: 16px 0 4px; }
+.health { margin: 4px 0 12px; }
+.big { font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 700; vertical-align: middle; margin-right: 8px; }
+.ratios { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ratios th { text-align: left; color: #8A94A3; font-weight: 600; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid #1E2530; }
+.ratios td { padding: 10px 4px; border-bottom: 1px solid #1E2530; vertical-align: top; }
+.ratios .num { text-align: right; white-space: nowrap; font-weight: 700; }
