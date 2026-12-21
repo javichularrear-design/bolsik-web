@@ -29,15 +29,19 @@ export async function loadData() {
   const dir = process.env.WEB_DATA_DIR;
   if (dir) {
     const r = (f) => JSON.parse(readFileSync(join(dir, `${f}.json`), 'utf8'));
-    return { companies: r('companies'), annual: r('annual'), filings: r('filings'), analyses: r('analyses') };
+    const opt = (f) => { try { return r(f); } catch { return []; } };
+    return { companies: r('companies'), annual: r('annual'), filings: r('filings'), analyses: r('analyses'), scores: opt('scores'), ratioScores: opt('ratio_scores'), ratioDefs: opt('ratio_defs') };
   }
-  const [companies, annual, filings, analyses] = await Promise.all([
-    all('companies', 'ticker,name,sector,featured,next_results_est,last_results_at', 'ticker'),
+  const [companies, annual, filings, analyses, scores, ratioScores, ratioDefs] = await Promise.all([
+    all('companies', 'ticker,name,sector,featured,next_results_est,last_results_at,category,peer_group', 'ticker'),
     all('fundamentals_annual', ANNUAL, 'ticker,fiscal_year.desc'),
     all('fundamentals_filings', FILINGS, 'ticker,filed.desc'),
     all('analyses', ANALYSES, 'published_at.desc', '&status=eq.publicado'),
+    all('company_scores', 'ticker,score,label,peer_group,peer_n,as_of', 'ticker'),
+    all('company_ratio_scores', 'ticker,key,value,peer_median,peer_n,points', 'ticker,key'),
+    all('ratio_defs', 'key,category,ord,label,help,better,unit', 'category,ord'),
   ]);
-  return { companies, annual, filings, analyses };
+  return { companies, annual, filings, analyses, scores, ratioScores, ratioDefs };
 }
 
 /** Los «numeric» llegan como texto: a número. */
