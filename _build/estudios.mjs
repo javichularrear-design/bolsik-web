@@ -1,0 +1,206 @@
+// Páginas de estudios de empresas, calendario de resultados y Vichus Inc. para bolsik.com.
+// Usan los mismos cálculos que la app (movil/src/lib/analysis.ts), así web y app dicen lo mismo.
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export const slugOf = (ticker) => ticker.toLowerCase().replace('.', '-');
+const dateEs = (iso) => {
+  if (!iso) return '';
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  return `${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+};
+const dateShort = (iso) => {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()].slice(0, 3)}.`;
+};
+const stampEs = (iso) =>
+  new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+const shortName = (n) => n.replace(/\s*\(.*\)$/, '').replace(/,?\s+(Inc\.|Corporation|Company|plc)$/i, '').replace(/\s+\(The\)$/, '');
+
+const VERDICT = { favorable: 'Favorable', neutral: 'Neutral', desfavorable: 'Desfavorable' };
+const MARKET = { castigo_exagerado: 'Castigo exagerado', reaccion_logica: 'Reacción lógica', premio_exagerado: 'Subida exagerada' };
+const ICON = { pass: ['✓', 'ok', 'Cumple'], fail: ['✕', 'ko', 'No cumple'], partial: ['≈', 'mid', 'Faltan años de datos'], na: ['–', 'na', 'No se puede medir'], price: ['…', 'na', 'Necesita el precio'] };
+
+export function makeStudyPages({ data, A, layout, esc, today }) {
+  const { companies, annual, filings, analyses } = data;
+  const byTicker = (rows) => {
+    const m = new Map();
+    for (const r of rows) (m.get(r.ticker) ?? m.set(r.ticker, []).get(r.ticker)).push(r);
+    return m;
+  };
+  const annualBy = byTicker(annual);
+  const filingsBy = byTicker(filings);
+  const analysesBy = byTicker(analyses);
+  const daysUntil = (iso) => (iso ? Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000) : null);
+  const whenText = (iso) => {
+    const n = daysUntil(iso);
+    if (n == null || n < 0) return null;
+    if (n === 0) return 'hoy';
+    if (n === 1) return 'mañana';
+    if (n <= 10) return `en ${n} días`;
+    return `el ${dateEs(iso).replace(/ de \d{4}$/, '')}`;
+  };
+  const pages = [];
+  const cta = `<div class="cta-box"><p><b>Bolsik</b> te avisa cuando tus empresas presentan resultados y te lo explica en sencillo.</p><a class="ghost" href="mailto:contacto@bolsik.com?subject=Quiero%20probar%20Bolsik">Avísame cuando salga la app</a></div>`;
+  const disclaimer = `<p class="small">Datos de las cuentas que cada empresa presenta a la SEC (el regulador de la bolsa de EE. UU.), en millones de dólares. Los criterios son una forma de leer los números inspirada en Graham y Buffett. Nada de esto es una recomendación adaptada a ti: <a href="/no-asesoramiento/">aviso de no asesoramiento</a>.</p>`;
+
+  const opinionsHtml = (items) =>
+    items
+      .map((a) => {
+        const levels =
+          a.kind === 'operacion'
+            ? `<p class="levels">Entrada <b>${A.fmtNum(a.entry_price)} $</b> · Objetivo <b class="up">${A.fmtNum(a.target_price)} $</b> · Stop <b class="down">${A.fmtNum(a.stop_price)} $</b>${
+                a.closed_at ? ` · Cerrada el ${dateEs(a.closed_at)} a ${A.fmtNum(a.exit_price)} $` : ' · Abierta'
+              }</p>`
+            : '';
+        const badges = [a.verdict ? `<span class="tag">Negocio: ${VERDICT[a.verdict].toLowerCase()}</span>` : '', a.market_view ? `<span class="tag">${MARKET[a.market_view]}</span>` : ''].join('');
+        return `<article class="opinion"><p class="kicker2">${a.kind === 'operacion' ? 'Operación' : 'Resultados'} ${badges}</p><h3>${esc(a.title)}</h3><p class="small">Javier Larrea · ${stampEs(
+          a.published_at,
+        )} · ${a.has_position ? 'Tiene acciones de esta empresa' : 'No tiene acciones de esta empresa'}</p>${levels}${a.body
+          .split(/\n\s*\n/)
+          .map((p) => `<p>${esc(p.trim())}</p>`)
+          .join('')}</article>`;
+      })
+      .join('');
+
+  // ── Una página por empresa ──
+  for (const c of companies) {
+    const years = annualBy.get(c.ticker) ?? [];
+    const fl = (filingsBy.get(c.ticker) ?? []).slice(0, 4);
+    const ops = analysesBy.get(c.ticker) ?? [];
+    const s = A.buildStudy(years, null);
+    const last = s.last;
+    const name = c.name.replace(/\s+\(The\)$/, '');
+    const path = `/empresas/${slugOf(c.ticker)}/`;
+    const when = whenText(c.next_results_est);
+    const crit = (title, intro, items) => {
+      const m = items.filter((x) => x.status === 'pass' || x.status === 'fail');
+      const ok = m.filter((x) => x.status === 'pass').length;
+      return `<section class="box"><h2>${title}</h2><p class="small">${intro}</p>${m.length ? `<p class="score"><b>${ok} de ${m.length}</b> criterios cumplidos de los que se pueden medir</p>` : ''}<ul class="crit">${items
+        .map((x) => {
+          const [ic, cls, lab] = ICON[x.status];
+          return `<li><span class="ic ${cls}" title="${lab}">${ic}</span><div><b>${esc(x.name)}</b> <span class="val">${esc(x.value)}</span><p class="small">${esc(x.rule)} ${esc(x.why)}</p></div></li>`;
+        })
+        .join('')}</ul></section>`;
+    };
+    const bars = (rows, cls) => {
+      const max = Math.max(1, ...rows.map((r) => Math.abs(r.v ?? 0)));
+      return `<div class="bars">${rows
+        .map((r) => `<div class="bar-row"><span>${r.l}</span><i><b class="${(r.v ?? 0) < 0 ? 'neg' : cls}" style="width:${((Math.abs(r.v ?? 0) / max) * 100).toFixed(1)}%"></b></i><em>${r.t}</em></div>`)
+        .join('')}</div>`;
+    };
+    const metric = (label, value) => `<div class="metric"><span>${label}</span><b>${value}</b></div>`;
+    const body = last
+      ? `
+<p class="crumbs"><a href="/empresas/">Empresas</a> › ${esc(c.sector)}</p>
+<h1>${esc(name)} <span class="tk">${esc(c.ticker)}</span></h1>
+<p class="intro">${esc(c.sector)} · S&amp;P 500${when ? ` · <b class="when">Presenta resultados ${when}</b> (fecha aproximada)` : ''}</p>
+<section class="box"><h2>En pocas palabras</h2><ul class="bullets">${s.summary.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+${ops.length ? `<section class="box"><h2>Vichus Inc. · la opinión de Javier</h2>${opinionsHtml(ops)}<p class="small"><a href="/vichus/">Ver todo Vichus Inc.</a> · <a href="/quien-opina/">Quién opina y cómo</a></p></section>` : ''}
+${crit('Los criterios de Benjamin Graham', 'Lo que Graham, el maestro de Buffett, pedía en «El inversor inteligente» a una empresa para un inversor prudente.', s.graham)}
+${crit('Lo que busca Warren Buffett', 'Ideas que Buffett repite en sus cartas a los accionistas: un negocio bueno, duradero, con poca deuda y a un precio razonable.', s.buffett)}
+<section class="box"><h2>Datos clave · ejercicio ${last.fiscal_year}</h2><div class="metrics">
+${metric('Ventas', A.fmtMoney(last.revenue))}${metric('Beneficio', A.fmtMoney(last.net_income))}${metric('EBITDA', A.fmtMoney(s.ebitda))}${metric('Beneficio por acción', last.eps_diluted == null ? '—' : `${A.fmtNum(last.eps_diluted)} $`)}
+${metric('ROE medio (10 años)', A.fmtPct(s.roe10, 0))}${metric('Margen neto medio', A.fmtPct(s.netMargin10, 0))}${metric('Deuda a largo plazo', A.fmtMoney(last.long_term_debt))}${metric('Caja', A.fmtMoney(last.cash))}
+</div><p class="small">EBITDA: lo que gana el negocio antes de intereses, impuestos y amortizaciones. ROE: lo que gana al año por cada 100 $ de sus accionistas.</p></section>
+<section class="box"><h2>Dividendos</h2>${
+          s.dividend.paidStreak
+            ? `<p>Ha pagado dividendo los ${s.dividend.paidStreak} años de los que tenemos datos${s.dividend.raisedStreak >= 2 ? ` y lo ha subido ${s.dividend.raisedStreak} años seguidos` : ''}.</p>${bars(
+                s.dividend.series.slice(-10).map((d) => ({ l: d.year, v: d.dps, t: `${A.fmtNum(d.dps)} $` })),
+                'gold',
+              )}<p class="small">Dividendo por acción de cada año.</p>`
+            : '<p>No reparte dividendo: usa lo que gana para crecer o para recomprar sus propias acciones.</p>'
+        }</section>
+${
+  fl.length
+    ? `<section class="box"><h2>Sus últimos resultados</h2>${fl
+        .map(
+          (f) => `<div class="filing"><p><b>${esc(A.filingTitle(f))}</b> <span class="small">· presentados el ${dateEs(f.filed)}</span></p><p>${esc(A.filingSummary(f))}</p><p class="small">${A.filingLines(f, last.shares_diluted)
+            .map((l) => `${l.label}: ${l.value}${l.change == null ? '' : ` (<span class="${l.change >= 0 ? 'up' : 'down'}">${A.fmtSignedPct(l.change)}</span>)`}`)
+            .join(' · ')}</p></div>`,
+        )
+        .join('')}<p class="small">% frente al mismo periodo del año anterior.</p></section>`
+    : ''
+}
+<section class="box"><h2>Ventas y beneficio, año a año</h2>
+${bars([...s.years].reverse().map((y) => ({ l: y.fiscal_year, v: y.revenue, t: A.fmtMoney(y.revenue) })), 'blue')}
+<p class="small">Beneficio (en rojo, los años con pérdidas):</p>
+${bars([...s.years].reverse().map((y) => ({ l: y.fiscal_year, v: y.net_income, t: A.fmtMoney(y.net_income) })), 'green')}</section>
+${disclaimer}${cta}`
+      : `<p class="crumbs"><a href="/empresas/">Empresas</a></p><h1>${esc(name)} <span class="tk">${esc(c.ticker)}</span></h1><p class="intro">Todavía no tenemos sus cuentas (puede que sea nueva en bolsa). Vuelve en unos días.</p>${cta}`;
+    const desc = last
+      ? `${shortName(name)} (${c.ticker}) explicada en sencillo: ${s.summary.slice(0, 2).join(' ')}`.slice(0, 300)
+      : `Estudio de ${name} (${c.ticker}) en Bolsik.`;
+    pages.push({
+      path,
+      html: layout({ title: `${shortName(name)} (${c.ticker}): resultados, dividendos y análisis`, description: desc, path, body: `<main class="wrap doc study">${body}</main>` }),
+    });
+  }
+
+  // ── Índice de empresas ──
+  const featured = companies.filter((c) => c.featured != null).sort((a, b) => a.featured - b.featured);
+  const sectors = [...new Set(companies.map((c) => c.sector))].sort((a, b) => a.localeCompare(b, 'es'));
+  const link = (c) => `<a class="co" href="/empresas/${slugOf(c.ticker)}/" data-q="${esc(`${c.name} ${c.ticker}`.toLowerCase())}"><b>${esc(shortName(c.name))}</b><span>${esc(c.ticker)}</span></a>`;
+  pages.push({
+    path: '/empresas/',
+    html: layout({
+      title: 'Estudios de las empresas del S&P 500',
+      description: 'Las 500 empresas del S&P 500 explicadas en sencillo: cuentas oficiales, dividendos, últimos resultados y los criterios de Graham y Buffett.',
+      path: '/empresas/',
+      body: `<main class="wrap doc"><h1>Estudios de empresas</h1>
+<p class="intro">Las 500 empresas del S&amp;P 500 con sus cuentas oficiales: qué ganan, cuánto deben, sus dividendos, sus últimos resultados y si cumplen los criterios de Graham y Buffett. Explicado para quien empieza.</p>
+<input id="q" class="search" type="search" placeholder="Busca: Apple, NVDA, Coca-Cola…" autocomplete="off">
+<section id="dest"><h2>Destacadas</h2><div class="cos">${featured.map(link).join('')}</div></section>
+${sectors.map((sec) => `<section class="sec"><h2>${esc(sec)}</h2><div class="cos">${companies.filter((c) => c.sector === sec).sort((a, b) => a.name.localeCompare(b.name, 'es')).map(link).join('')}</div></section>`).join('')}
+<script>
+const q=document.getElementById('q');q.addEventListener('input',()=>{const t=q.value.trim().toLowerCase();document.getElementById('dest').style.display=t?'none':'';
+document.querySelectorAll('.sec').forEach(s=>{let n=0;s.querySelectorAll('.co').forEach(a=>{const ok=!t||a.dataset.q.includes(t);a.style.display=ok?'':'none';if(ok)n++});s.style.display=n?'':'none'})});
+</script></main>`,
+    }),
+  });
+
+  // ── Calendario de resultados ──
+  const upcoming = companies
+    .filter((c) => (daysUntil(c.next_results_est) ?? -1) >= 0 && daysUntil(c.next_results_est) <= 45)
+    .sort((a, b) => (a.next_results_est < b.next_results_est ? -1 : a.next_results_est > b.next_results_est ? 1 : (a.featured ?? 999) - (b.featured ?? 999)));
+  const byDay = new Map();
+  for (const c of upcoming) (byDay.get(c.next_results_est) ?? byDay.set(c.next_results_est, []).get(c.next_results_est)).push(c);
+  const recent = filings
+    .filter((f) => daysUntil(f.filed) != null && daysUntil(f.filed) >= -14)
+    .sort((a, b) => (a.filed < b.filed ? 1 : -1))
+    .slice(0, 30);
+  const nameOf = new Map(companies.map((c) => [c.ticker, c.name]));
+  pages.push({
+    path: '/resultados/',
+    html: layout({
+      title: 'Calendario de resultados del S&P 500',
+      description: 'Cuándo presentan resultados Apple, Nvidia, Microsoft y el resto del S&P 500, y cómo les fue en sus últimos resultados, explicado en sencillo.',
+      path: '/resultados/',
+      body: `<main class="wrap doc"><h1>Calendario de resultados</h1>
+<p class="intro">Cuándo presentan resultados las empresas del S&amp;P 500 en las próximas semanas. Las fechas son aproximadas: las calculamos con lo que hizo cada empresa los años anteriores.</p>
+${byDay.size ? [...byDay].map(([day, cs]) => `<section class="day"><h2>${dateEs(day)}</h2><div class="cos">${cs.map(link).join('')}</div></section>`).join('') : '<p>No hay fechas en las próximas semanas.</p>'}
+${recent.length ? `<h2>Acaban de presentar</h2>${recent.map((f) => `<div class="filing"><p><a href="/empresas/${slugOf(f.ticker)}/"><b>${esc(shortName(nameOf.get(f.ticker) ?? f.ticker))}</b></a> · ${esc(A.filingTitle(f))} <span class="small">· ${dateShort(f.filed)}</span></p><p>${esc(A.filingSummary(f))}</p></div>`).join('')}` : ''}
+${cta}</main>`,
+    }),
+  });
+
+  // ── Vichus Inc. ──
+  const ops = analyses.filter((a) => a.kind === 'operacion');
+  const closed = ops.filter((a) => a.closed_at && a.entry_price && a.exit_price);
+  const res = closed.map((a) => (a.exit_price / a.entry_price - 1) * 100);
+  pages.push({
+    path: '/vichus/',
+    html: layout({
+      title: 'Vichus Inc.: la opinión de Javier',
+      description: 'Veredictos de resultados, operaciones y carteras de bonos de Javier Larrea, firmados, con fecha y hora y con su historial a la vista.',
+      path: '/vichus/',
+      body: `<main class="wrap doc"><h1>Vichus Inc.</h1>
+<p class="intro">Lo que opina Javier: qué tal le han ido los resultados a cada empresa y si la bolsa ha exagerado al premiarla o castigarla, sus operaciones y, pronto, sus carteras de bonos. Todo firmado, con fecha y hora, y con su historial a la vista: también lo que sale mal.</p>
+${closed.length ? `<section class="box"><h2>Historial de operaciones</h2><p>${closed.length} cerradas: ${res.filter((r) => r > 0).length} con ganancia y ${res.filter((r) => r <= 0).length} con pérdida. Resultado medio ${A.fmtSignedPct(res.reduce((x, y) => x + y, 0) / res.length)}.</p><p class="small">De la entrada a la salida, sin comisiones, impuestos ni tipo de cambio. Lo pasado no garantiza lo futuro.</p></section>` : ''}
+${analyses.length ? analyses.map((a) => `<section class="box"><p class="small"><a href="/empresas/${slugOf(a.ticker)}/">${esc(a.companies?.name ?? a.ticker)}</a></p>${opinionsHtml([a])}</section>`).join('') : '<section class="box"><p>Aún no hay nada publicado. Muy pronto, los primeros veredictos.</p></section>'}
+<p class="small">Opiniones generales, iguales para todo el mundo: no conocen tu situación y no son asesoramiento. Pueden fallar. <a href="/quien-opina/">Quién opina y cómo</a>.</p>
+${cta}</main>`,
+    }),
+  });
+
+  return { pages, featured, upcoming: upcoming.filter((c) => c.featured != null).slice(0, 6), whenText };
+}
