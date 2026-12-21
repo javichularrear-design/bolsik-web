@@ -122,8 +122,8 @@ export const LEGAL: Record<string, LegalDoc> = {
         "p": "Bolsik resume noticias públicas, hace estudios de empresas con sus cuentas oficiales y publica las opiniones de su autor. Nada de eso tiene en cuenta tu situación personal, tus objetivos ni el riesgo que puedes asumir: por eso no es asesoramiento ni una recomendación personalizada. Antes de invertir, piensa si encaja contigo y, si lo necesitas, consulta a una entidad autorizada."
       },
       {
-        "h": "Las opiniones pueden fallar",
-        "p": "Las valoraciones (favorable, neutral, desfavorable) y las operaciones con entrada, objetivo y stop son la opinión de una persona en un momento concreto. Pueden equivocarse, y el historial de aciertos y fallos no garantiza resultados futuros. Más detalles en «Quién opina y cómo»."
+        "h": "Las opiniones y los puntos del gráfico pueden fallar",
+        "p": "Las valoraciones son la opinión de una persona en un momento concreto, y los puntos de entrada y salida salen de un método automático que no conoce el futuro. Ambos pueden equivocarse, y lo que pasó antes no garantiza lo que pasará. Más detalles en «Quién opina y cómo»."
       },
       {
         "h": "Bolsik no está registrado en la CNMV",
@@ -142,7 +142,7 @@ export const LEGAL: Record<string, LegalDoc> = {
   "opinions": {
     "title": "Quién opina y cómo",
     "updated": "Última actualización: 21 de diciembre de 2026",
-    "intro": "Bolsik publica opiniones y operaciones sobre empresas concretas. Aquí te contamos quién las firma, cómo se hacen y qué intereses hay detrás.",
+    "intro": "Bolsik publica opiniones sobre empresas concretas y marca en sus gráficos puntos de entrada y salida calculados con un método automático. Aquí te contamos quién firma las opiniones, cómo se calcula todo y qué intereses hay detrás.",
     "sections": [
       {
         "h": "Quién firma",
@@ -150,15 +150,15 @@ export const LEGAL: Record<string, LegalDoc> = {
       },
       {
         "h": "Qué publicamos",
-        "p": "Dos cosas:\n· Reflexiones sobre los resultados que presenta una empresa, con una valoración: favorable (el negocio sale reforzado), neutral (nada cambia mucho) o desfavorable (el negocio sale tocado).\n· Operaciones: un precio de entrada, un objetivo (donde Javier saldría ganando) y un stop (donde saldría para limitar la pérdida), con el plazo y el porqué.\nLa ley europea (Reglamento 596/2014 sobre abuso de mercado) las considera «recomendaciones de inversión». Son generales: las mismas para todo el mundo, sin tener en cuenta la situación de nadie."
+        "p": "Dos cosas:\n· Reflexiones de Javier sobre los resultados que presenta una empresa, con dos valoraciones: cómo sale el negocio (favorable, neutral o desfavorable) y cómo ha reaccionado la bolsa (castigo exagerado, reacción lógica o subida exagerada).\n· Puntos de entrada y salida en el gráfico de cada empresa, calculados automáticamente con un método técnico fijo y público, el mismo para todas las empresas. El método está explicado en el propio gráfico, junto con cómo le habría ido en el pasado.\nLa ley europea (Reglamento 596/2014 sobre abuso de mercado) considera ambas cosas «recomendaciones de inversión». Son generales: las mismas para todo el mundo, sin tener en cuenta la situación de nadie. Cada persona puede interpretarlas según su criterio."
       },
       {
         "h": "Cómo se hacen",
-        "p": "Se parte de datos públicos y oficiales: las cuentas que las empresas presentan a la SEC (el regulador de la bolsa de EE. UU.) y, cuando estén disponibles, los precios de cierre de cada día. Los criterios de valoración se explican en cada estudio. Un sistema de inteligencia artificial prepara un primer borrador a partir de esos datos; Javier lo revisa, lo corrige y decide si se publica. Nada se publica sin su aprobación, y él es el responsable de lo publicado."
+        "p": "Se parte de datos públicos: las cuentas que las empresas presentan a la SEC (el regulador de la bolsa de EE. UU.) y los precios de cierre de cada día. Para las reflexiones, un sistema de inteligencia artificial prepara un primer borrador; Javier lo revisa, lo corrige y decide si se publica, y él es el responsable. Los puntos de entrada y salida los calcula un programa con reglas fijas (indicador RSI, medias móviles y un stop del 8 %), usando solo los precios que había cada día; Javier es el responsable del método."
       },
       {
         "h": "Fecha, hora y cambios",
-        "p": "Cada opinión muestra el día y la hora en que se publicó. Una vez publicada no se puede cambiar: si Javier cambia de opinión o hay que corregir algo, publica una nueva. Las operaciones se cierran con su precio de salida, y todas, las buenas y las malas, quedan en el historial público."
+        "p": "Cada opinión muestra el día y la hora en que se publicó. Una vez publicada no se puede cambiar: si Javier cambia de opinión o hay que corregir algo, publica una nueva. Los puntos del gráfico no se recalculan hacia atrás: un punto que salió un día se queda tal cual, haya acertado o no."
       },
       {
         "h": "Conflictos de interés",

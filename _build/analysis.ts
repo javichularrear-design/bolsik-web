@@ -325,6 +325,40 @@ export function filingTitle(f: Filing): string {
   return f.fiscal_year ? `${p} ${f.fiscal_year} (${until})` : `${p} (${until})`;
 }
 
+/** «1.er trimestre (ago.-oct. 2026)» o «Año completo (nov. 2025-oct. 2026)». */
+export function periodLabel(f: Filing): string {
+  const end = new Date(`${f.period_end}T12:00:00Z`);
+  const months = f.period_kind === 'FY' ? 12 : 3;
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - months + 1, 1));
+  const range =
+    start.getUTCFullYear() === end.getUTCFullYear()
+      ? `${MONTHS[start.getUTCMonth()]}-${MONTHS[end.getUTCMonth()]} ${end.getUTCFullYear()}`
+      : `${MONTHS[start.getUTCMonth()]} ${start.getUTCFullYear()}-${MONTHS[end.getUTCMonth()]} ${end.getUTCFullYear()}`;
+  const name = f.period_kind === 'FY' ? 'Año completo' : PERIOD[f.fiscal_period ?? ''] ?? 'Trimestre';
+  return `${name[0].toUpperCase()}${name.slice(1)} (${range})`;
+}
+
+/**
+ * Resultados ordenados para seguirlos fácil: por año fiscal (el más reciente primero) y, dentro de
+ * cada año, 1.er, 2.º y 3.er trimestre y el año completo, en ese orden.
+ */
+export function groupFilings(filings: Filing[], years = 2): { fiscalYear: number | null; items: Filing[] }[] {
+  const byYear = new Map<number | null, Filing[]>();
+  for (const f of filings) {
+    const k = f.fiscal_year;
+    if (!byYear.has(k)) byYear.set(k, []);
+    const list = byYear.get(k)!;
+    if (!list.some((x) => x.period_end === f.period_end && x.period_kind === f.period_kind)) list.push(f);
+  }
+  return [...byYear.entries()]
+    .sort((a, b) => (b[0] ?? 0) - (a[0] ?? 0))
+    .slice(0, years)
+    .map(([fiscalYear, items]) => ({
+      fiscalYear,
+      items: items.sort((a, b) => (a.period_kind === b.period_kind ? (a.period_end < b.period_end ? -1 : 1) : a.period_kind === 'FY' ? 1 : -1)),
+    }));
+}
+
 export type FilingLine = { label: string; value: string; change: number | null };
 
 /** ¿El BPA cuadra con el beneficio y el número de acciones? Algunas empresas lo publican con errores de escala. */

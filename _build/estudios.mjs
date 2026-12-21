@@ -65,7 +65,7 @@ export function makeStudyPages({ data, A, layout, esc, today }) {
   // ── Una página por empresa ──
   for (const c of companies) {
     const years = annualBy.get(c.ticker) ?? [];
-    const fl = (filingsBy.get(c.ticker) ?? []).slice(0, 4);
+    const fl = (filingsBy.get(c.ticker) ?? []).slice(0, 10);
     const ops = analysesBy.get(c.ticker) ?? [];
     const s = A.buildStudy(years, null);
     const last = s.last;
@@ -112,13 +112,17 @@ ${metric('ROE medio (10 años)', A.fmtPct(s.roe10, 0))}${metric('Margen neto med
         }</section>
 ${
   fl.length
-    ? `<section class="box"><h2>Sus últimos resultados</h2>${fl
+    ? `<section class="box"><h2>Sus resultados, en orden</h2><p class="small">Cada trimestre la empresa cuenta cómo le ha ido. El % compara con el mismo periodo del año anterior.</p>${A.groupFilings(fl)
         .map(
-          (f) => `<div class="filing"><p><b>${esc(A.filingTitle(f))}</b> <span class="small">· presentados el ${dateEs(f.filed)}</span></p><p>${esc(A.filingSummary(f))}</p><p class="small">${A.filingLines(f, last.shares_diluted)
-            .map((l) => `${l.label}: ${l.value}${l.change == null ? '' : ` (<span class="${l.change >= 0 ? 'up' : 'down'}">${A.fmtSignedPct(l.change)}</span>)`}`)
-            .join(' · ')}</p></div>`,
+          (g) => `<h3 class="fy">Año fiscal ${g.fiscalYear ?? ''}</h3>${g.items
+            .map(
+              (f) => `<div class="filing"><p><b${f.period_kind === 'FY' ? ' class="when"' : ''}>${esc(A.periodLabel(f))}</b> <span class="small">· presentados el ${dateEs(f.filed)}</span></p><p>${esc(A.filingSummary(f))}</p><p class="small">${A.filingLines(f, last.shares_diluted)
+                .map((l) => `${l.label}: ${l.value}${l.change == null ? '' : ` (<span class="${l.change >= 0 ? 'up' : 'down'}">${A.fmtSignedPct(l.change)}</span>)`}`)
+                .join(' · ')}</p></div>`,
+            )
+            .join('')}`,
         )
-        .join('')}<p class="small">% frente al mismo periodo del año anterior.</p></section>`
+        .join('')}<p class="small">El año fiscal es el que usa la empresa: no siempre coincide con el año natural.</p></section>`
     : ''
 }
 <section class="box"><h2>Ventas y beneficio, año a año</h2>
@@ -194,7 +198,7 @@ ${cta}</main>`,
       description: 'Veredictos de resultados, operaciones y carteras de bonos de Javier Larrea, firmados, con fecha y hora y con su historial a la vista.',
       path: '/vichus/',
       body: `<main class="wrap doc"><h1>Vichus Inc.</h1>
-<p class="intro">Lo que opina Javier: qué tal le han ido los resultados a cada empresa y si la bolsa ha exagerado al premiarla o castigarla, sus operaciones y, pronto, sus carteras de bonos. Todo firmado, con fecha y hora, y con su historial a la vista: también lo que sale mal.</p>
+<p class="intro">Lo que opina Javier: qué tal le han ido los resultados a cada empresa y si la bolsa ha exagerado al premiarla o castigarla, y pronto sus carteras de bonos. Todo firmado, con fecha y hora, y con su historial a la vista: también lo que sale mal.</p>
 ${closed.length ? `<section class="box"><h2>Historial de operaciones</h2><p>${closed.length} cerradas: ${res.filter((r) => r > 0).length} con ganancia y ${res.filter((r) => r <= 0).length} con pérdida. Resultado medio ${A.fmtSignedPct(res.reduce((x, y) => x + y, 0) / res.length)}.</p><p class="small">De la entrada a la salida, sin comisiones, impuestos ni tipo de cambio. Lo pasado no garantiza lo futuro.</p></section>` : ''}
 ${analyses.length ? analyses.map((a) => `<section class="box"><p class="small"><a href="/empresas/${slugOf(a.ticker)}/">${esc(a.companies?.name ?? a.ticker)}</a></p>${opinionsHtml([a])}</section>`).join('') : '<section class="box"><p>Aún no hay nada publicado. Muy pronto, los primeros veredictos.</p></section>'}
 <p class="small">Opiniones generales, iguales para todo el mundo: no conocen tu situación y no son asesoramiento. Pueden fallar. <a href="/quien-opina/">Quién opina y cómo</a>.</p>
