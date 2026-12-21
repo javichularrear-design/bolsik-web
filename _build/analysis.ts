@@ -398,3 +398,134 @@ export function filingSummary(f: Filing): string {
   }
   return n != null ? `Gana ${word(n)} que en ${vs}.` : `Vende ${word(r!)} que en ${vs}.`;
 }
+
+// ─── Nota de la empresa en cuatro partes, explicada en sencillo ───
+// La usan la app y la web. Los números salen de la base de datos (refresh_scores);
+// aquí solo se traducen a frases que se entienden sin saber de finanzas.
+
+export type PillarKey = 'salud' | 'rentabilidad' | 'crecimiento' | 'calidad';
+export const PILLARS: { key: PillarKey; name: string; question: string }[] = [
+  { key: 'salud', name: 'Salud', question: '¿Puede con sus deudas?' },
+  { key: 'rentabilidad', name: 'Rentabilidad', question: '¿Gana mucho con lo que invierte?' },
+  { key: 'crecimiento', name: 'Crecimiento', question: '¿Está creciendo?' },
+  { key: 'calidad', name: 'Calidad', question: '¿Son fiables sus números?' },
+];
+
+export type Light = 'verde' | 'amarillo' | 'rojo';
+export const light = (score: number | null): Light | null => (score == null ? null : score >= 60 ? 'verde' : score >= 40 ? 'amarillo' : 'rojo');
+export const LIGHT_EMOJI: Record<Light, string> = { verde: '🟢', amarillo: '🟡', rojo: '🔴' };
+
+export const ALERT_TEXT: Record<string, string> = {
+  cuentas_rehechas: 'Ha tenido que rehacer cuentas que ya había publicado (dijo que no eran fiables).',
+  cuentas_tarde: 'Avisó de que no iba a presentar sus cuentas a tiempo.',
+  cambio_auditor: 'Ha cambiado de auditor (la empresa que revisa sus cuentas).',
+};
+
+const n1 = (v: number, max = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: Math.abs(v) < 10 ? max : 0 });
+
+/** El dato de un ratio, dicho como en la vida real. */
+export function ratioPhrase(key: string, v: number): string {
+  const pctA = (x: number) => `${n1(Math.abs(x))} %`;
+  switch (key) {
+    case 'deuda_neta_ebitda':
+      return v <= 0 ? 'Tiene más dinero en caja que deudas.' : `Tardaría unos ${n1(v)} años en pagar toda su deuda con lo que gana el negocio.`;
+    case 'cobertura_intereses':
+      return v >= 100 ? 'Lo que paga de intereses es casi nada comparado con lo que gana.' : `Lo que gana cubre ${n1(v)} veces lo que paga de intereses.`;
+    case 'fcf_deuda':
+      return v >= 500 ? 'No tiene deuda.' : v <= 0 ? 'Ahora mismo no le sobra dinero para ir devolviendo su deuda.' : `Con el dinero que le sobra en un año podría devolver el ${pctA(Math.min(v, 100))} de su deuda.`;
+    case 'liquidez':
+      return `Por cada 1 $ que tiene que pagar este año, tiene ${n1(v, 2)} $ a mano.`;
+    case 'apalancamiento':
+      return `De todo lo que tiene, el ${n1(100 / v, 0)} % es dinero de sus accionistas y el resto, prestado.`;
+    case 'roic':
+      return `Por cada 100 $ metidos en el negocio, gana ${n1(v)} $ al año.`;
+    case 'roic_5a':
+      return `De media en los últimos 5 años, ha ganado ${n1(v)} $ al año por cada 100 $ metidos en el negocio.`;
+    case 'roe':
+      return `Por cada 100 $ de sus accionistas, gana ${n1(v)} $ al año.`;
+    case 'roe_5a':
+      return `De media en los últimos 5 años, ha ganado ${n1(v)} $ al año por cada 100 $ de sus accionistas.`;
+    case 'roa':
+      return `Por cada 100 $ que tiene en activos, gana ${n1(v, 2)} $ al año.`;
+    case 'margen_operativo':
+      return `De cada 100 $ que vende, le quedan ${n1(v)} $ después de pagar los costes del negocio.`;
+    case 'margen_neto':
+      return v < 0 ? `Pierde ${n1(-v)} $ por cada 100 $ que ingresa.` : `De cada 100 $ que ingresa, ${n1(v)} $ son beneficio.`;
+    case 'cagr_ventas_5a':
+      return v >= 0 ? `Sus ventas crecen un ${pctA(v)} al año (últimos 5 años).` : `Sus ventas bajan un ${pctA(v)} al año (últimos 5 años).`;
+    case 'cagr_ventas_10a':
+      return v >= 0 ? `En 10 años, sus ventas han crecido un ${pctA(v)} al año.` : `En 10 años, sus ventas han bajado un ${pctA(v)} al año.`;
+    case 'cagr_bpa_5a':
+      return v >= 0 ? `Lo que gana por cada acción crece un ${pctA(v)} al año.` : `Lo que gana por cada acción baja un ${pctA(v)} al año.`;
+    case 'cagr_caja_5a':
+      return v >= 0 ? `El dinero que le entra por el negocio crece un ${pctA(v)} al año.` : `El dinero que le entra por el negocio baja un ${pctA(v)} al año.`;
+    case 'conversion_caja_3a':
+      return v <= 0
+        ? 'Su beneficio de los últimos 3 años no se ha convertido en dinero en caja.'
+        : v >= 100
+          ? 'Todo su beneficio llega de verdad a la caja (o incluso más).'
+          : `De cada 100 $ de beneficio, ${n1(v, 0)} $ llegan de verdad a la caja.`;
+    case 'cambio_acciones_5a':
+      return v <= -0.5
+        ? `Cada año tiene un ${pctA(v)} menos de acciones: las recompra, y la parte de cada accionista crece.`
+        : v >= 0.5
+          ? `Cada año emite un ${pctA(v)} más de acciones: la parte de cada accionista se diluye.`
+          : 'Su número de acciones apenas cambia.';
+    case 'anos_beneficio_10a':
+      return v >= 10 ? 'Ha ganado dinero todos los años de la última década.' : `Ha ganado dinero ${n1(v, 0)} de los últimos 10 años.`;
+    case 'eficiencia':
+      return `Le cuesta ${n1(v, 0)} $ funcionar por cada 100 $ que ingresa.`;
+    case 'coste_riesgo':
+      return `Aparta ${n1(v, 2)} $ para posibles impagos por cada 100 $ que presta.`;
+    case 'morosidad':
+      return `${n1(v, 2)} de cada 100 $ que ha prestado no se están devolviendo.`;
+    case 'solvencia_tier1':
+      return `Su colchón de capital de máxima calidad es del ${n1(v)} % de sus riesgos.`;
+    case 'siniestralidad':
+      return `Paga ${n1(v, 0)} $ en siniestros por cada 100 $ de primas que cobra.`;
+    case 'deuda_patrimonio':
+      return `Debe ${n1(v, 2)} $ por cada 1 $ de sus accionistas.`;
+    default:
+      return '';
+  }
+}
+
+/** Cómo queda frente a su grupo, según los puntos (1-10). */
+export const comparePhrase = (points: number) =>
+  points >= 8 ? 'Mejor que casi todas las de su grupo' : points >= 6 ? 'Mejor que la mayoría de su grupo' : points >= 4 ? 'En la media de su grupo' : points >= 2 ? 'Peor que la mayoría de su grupo' : 'De las peores de su grupo';
+
+export type ScoreInput = {
+  score: number;
+  label: string;
+  peer_group: string | null;
+  pillars: Partial<Record<PillarKey, number | null>>;
+  ratios: { key: string; pillar: PillarKey; value: number; points: number }[];
+  alerts: string[];
+};
+
+const listEs = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+
+/** Resumen de 2-4 frases para leer en 10 segundos. */
+export function scoreSummary(s: ScoreInput): string[] {
+  const out: string[] = [];
+  const grupo = s.peer_group ? ` frente a otras empresas de «${s.peer_group}»` : ' frente a su sector';
+  out.push(`Nota ${s.score} de 100: ${s.label.toLowerCase()}${grupo}.`);
+  const got = PILLARS.filter((p) => s.pillars[p.key] != null);
+  const strong = got.filter((p) => (s.pillars[p.key] as number) >= 60);
+  const weak = got.filter((p) => (s.pillars[p.key] as number) < 40).sort((a, b) => (s.pillars[a.key] as number) - (s.pillars[b.key] as number));
+  const best = [...s.ratios].sort((a, b) => b.points - a.points)[0];
+  if (strong.length && best && best.points >= 7) {
+    out.push(`Destaca en ${listEs(strong.map((p) => p.name.toLowerCase()))}. ${ratioPhrase(best.key, best.value)}`);
+  } else if (strong.length) {
+    out.push(`Destaca en ${listEs(strong.map((p) => p.name.toLowerCase()))}.`);
+  }
+  if (weak.length) {
+    const w = weak[0];
+    const worst = s.ratios.filter((r) => r.pillar === w.key).sort((a, b) => a.points - b.points)[0];
+    out.push(`Su punto flojo es ${w.key === 'crecimiento' ? 'el' : 'la'} ${w.name.toLowerCase()}.${worst ? ` ${ratioPhrase(worst.key, worst.value)}` : ''}`);
+  } else if (got.length) {
+    out.push('No tiene ningún punto claramente flojo frente a su grupo.');
+  }
+  if (s.alerts.length) out.push(`Ojo: ${ALERT_TEXT[s.alerts[0]] ?? 'tiene alguna alerta en sus avisos oficiales.'}`);
+  return out;
+}

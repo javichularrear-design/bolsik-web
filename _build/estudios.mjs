@@ -37,22 +37,37 @@ export function makeStudyPages({ data, A, layout, esc, today }) {
     if (v == null) return '—';
     v = Number(v);
     if (key === 'fcf_deuda' && v >= 500) return 'Sin deuda';
+    if (unit === 'anos') return `${Math.round(v)} de 10`;
     const n = v.toLocaleString('es-ES', { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 });
     return unit === 'pct' ? `${n} %` : `${n} veces`;
   };
+  const alertsBy = byTicker(data.alerts ?? []);
+  const toneCls = (score) => (score == null ? '' : score >= 60 ? 'up' : score >= 40 ? 'when' : 'down');
   const healthHtml = (c) => {
     const sc = scoreBy.get(c.ticker);
     const rs = ratioBy.get(c.ticker) ?? [];
     if (!sc || !rs.length) return '';
+    const al = alertsBy.get(c.ticker) ?? [];
+    const myDefs = defs.filter((d) => d.category === c.category);
+    const ratios = myDefs.map((d) => [d, rs.find((x) => x.key === d.key)]).filter(([, x]) => x);
+    const summary = A.scoreSummary({
+      score: sc.score, label: sc.label, peer_group: sc.peer_group,
+      pillars: { salud: sc.salud, rentabilidad: sc.rentabilidad, crecimiento: sc.crecimiento, calidad: sc.calidad },
+      ratios: ratios.map(([d, x]) => ({ key: d.key, pillar: d.pillar, value: Number(x.value), points: x.points })),
+      alerts: al.map((a) => a.kind),
+    });
     const col = (p) => (p >= 7 ? 'up' : p >= 4 ? 'when' : 'down');
-    const rows = defs
-      .filter((d) => d.category === c.category)
-      .map((d) => [d, rs.find((x) => x.key === d.key)])
-      .filter(([, x]) => x)
-      .map(([d, x]) => `<tr><td><b>${esc(d.label)}</b><br><span class="small">${esc(d.help)}</span></td><td class="num ${col(x.points)}">${ratioText(d.key, d.unit, x.value)}</td><td class="num small">${ratioText(d.key, d.unit, x.peer_median)}</td><td class="num ${col(x.points)}">${x.points}/10</td></tr>`)
-      .join('');
-    const scol = sc.score >= 60 ? 'up' : sc.score >= 45 ? 'when' : 'down';
-    return `<section class="box"><h2>Salud financiera frente a su sector</h2><p class="health"><span class="big ${scol}">${sc.score}</span> <b class="${scol}">${esc(sc.label)}</b><br><span class="small">Nota de 0 a 100 comparándola con ${sc.peer_n} empresas del grupo «${esc(sc.peer_group ?? '')}».</span></p><table class="ratios"><thead><tr><th>Ratio</th><th>Empresa</th><th>Su grupo</th><th>Puntos</th></tr></thead><tbody>${rows}</tbody></table><p class="small">Cada ratio da de 1 a 10 puntos según dónde queda la empresa entre sus comparables («su grupo» es la mediana). Últimos 12 meses${sc.as_of ? `, hasta el ${dateEs(sc.as_of)}` : ''}.</p></section>`;
+    const pillars = A.PILLARS.map((p) => {
+      const score = sc[p.key];
+      const rows = ratios.filter(([d]) => d.pillar === p.key);
+      if (score == null && !rows.length) return '';
+      const items = rows
+        .map(([d, x]) => `<li><b>${esc(A.ratioPhrase(d.key, Number(x.value)))}</b><br><span class="${col(x.points)}">${'●'.repeat(x.points)}<span class="off">${'●'.repeat(10 - x.points)}</span> ${esc(A.comparePhrase(x.points))}</span><br><span class="small">${esc(d.label)}: ${ratioText(d.key, d.unit, x.value)} · su grupo: ${ratioText(d.key, d.unit, x.peer_median)} · ${x.points}/10. ${esc(d.help)}</span></li>`)
+        .join('');
+      const alerts = p.key === 'calidad' && al.length ? `<p class="alert">${al.map((a) => `⚠️ ${esc(A.ALERT_TEXT[a.kind])} (${dateEs(a.filed)})`).join('<br>')}</p>` : '';
+      return `<details class="pillar"><summary><span class="lamp ${toneCls(score)}"></span><span class="pname"><b>${p.name}</b><br><span class="small">${p.question}</span></span><span class="pscore ${toneCls(score)}">${score ?? '—'}</span></summary><ul class="ratios2">${items}</ul>${alerts}</details>`;
+    }).join('');
+    return `<section class="box"><h2>La nota de ${esc(c.name)}</h2><p class="health"><span class="big ${toneCls(sc.score)}">${sc.score}</span> <b class="${toneCls(sc.score)}">${esc(sc.label)}</b><br><span class="small">De 0 a 100, comparada con ${sc.peer_n} empresas de «${esc(sc.peer_group ?? '')}».</span></p><div class="summary">${summary.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}</div>${pillars}<p class="small">Toca cada parte para ver de dónde sale. Cada dato da de 1 a 10 puntos según dónde queda la empresa entre las de su grupo; la nota es la media de las cuatro partes. Mide cómo está la empresa, no si su acción está cara o barata. Datos oficiales de la SEC${sc.as_of ? `, hasta el ${dateEs(sc.as_of)}` : ''}.</p></section>`;
   };
   const daysUntil = (iso) => (iso ? Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000) : null);
   const whenText = (iso) => {

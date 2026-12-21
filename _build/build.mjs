@@ -89,6 +89,7 @@ const data = {
   scores: raw.scores ?? [],
   ratioScores: numeric(raw.ratioScores ?? [], ['ticker', 'key']),
   ratioDefs: raw.ratioDefs ?? [],
+  alerts: raw.alerts ?? [],
 };
 const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const studies = makeStudyPages({ data, A, layout, esc, today });
