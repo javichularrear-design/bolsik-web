@@ -86,6 +86,9 @@ const data = {
   annual: numeric(raw.annual, ['ticker', 'period_end', 'filed']),
   filings: numeric(raw.filings, ['ticker', 'accn', 'form', 'filed', 'period_end', 'period_kind', 'fiscal_period']),
   analyses: numeric(raw.analyses, ['id', 'ticker', 'kind', 'title', 'body', 'verdict', 'market_view', 'horizon', 'closed_at', 'close_note', 'published_at', 'companies', 'has_position']),
+  scores: raw.scores ?? [],
+  ratioScores: numeric(raw.ratioScores ?? [], ['ticker', 'key']),
+  ratioDefs: raw.ratioDefs ?? [],
 };
 const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const studies = makeStudyPages({ data, A, layout, esc, today });
