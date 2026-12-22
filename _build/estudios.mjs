@@ -80,7 +80,7 @@ export function makeStudyPages({ data, A, layout, esc, today }) {
   };
   const pages = [];
   const cta = `<div class="cta-box"><p><b>Bolsik</b> te avisa cuando tus empresas presentan resultados y te lo explica en sencillo.</p><a class="ghost" href="mailto:contacto@bolsik.com?subject=Quiero%20probar%20Bolsik">Avísame cuando salga la app</a></div>`;
-  const disclaimer = `<p class="small">Datos de las cuentas que cada empresa presenta a la SEC (el regulador de la bolsa de EE. UU.), en millones de dólares. Los criterios de los grandes inversores son sus reglas publicadas aplicadas a estos números, no su opinión. Nada de esto es una recomendación adaptada a ti: <a href="/no-asesoramiento/">aviso de no asesoramiento</a>.</p>`;
+  const disclaimer = `<p class="small">Datos de las cuentas que cada empresa presenta a la SEC (el regulador de la bolsa de EE. UU.), en millones de dólares. Los criterios de los grandes inversores son sus reglas publicadas aplicadas a estos números, no su opinión. Nada de esto es una recomendación adaptada a ti: <a href="/no-asesoramiento/">aviso de no asesoramiento</a> · <a href="/quien-opina/">cómo se hacen los análisis</a>.</p>`;
 
   const opinionsHtml = (items) =>
     items
@@ -94,10 +94,10 @@ export function makeStudyPages({ data, A, layout, esc, today }) {
         const badges = [a.verdict ? `<span class="tag">Negocio: ${VERDICT[a.verdict].toLowerCase()}</span>` : '', a.market_view ? `<span class="tag">${MARKET[a.market_view]}</span>` : ''].join('');
         return `<article class="opinion"><p class="kicker2">${a.kind === 'operacion' ? 'Operación' : 'Resultados'} ${badges}</p><h3>${esc(a.title)}</h3><p class="small">Javier Larrea · ${stampEs(
           a.published_at,
-        )} · ${a.has_position ? 'Tiene acciones de esta empresa' : 'No tiene acciones de esta empresa'}</p>${levels}${a.body
+        )} · ${a.has_position ? 'Tiene acciones de esta empresa' : 'No tiene acciones de esta empresa'}${A.horizonText(a.horizon) ? ` · ${esc(A.horizonText(a.horizon))}` : ''}</p>${levels}${a.body
           .split(/\n\s*\n/)
           .map((p) => `<p>${esc(p.trim())}</p>`)
-          .join('')}</article>`;
+          .join('')}<p class="small">⚠️ ${esc(A.RISK_NOTE)}</p></article>`;
       })
       .join('');
 

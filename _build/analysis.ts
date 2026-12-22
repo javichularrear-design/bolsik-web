@@ -706,3 +706,10 @@ export function investorScore(cs: Criterion[]): { pass: number; total: number } 
   const m = cs.filter((c) => c.status === 'pass' || c.status === 'fail');
   return { pass: m.filter((c) => c.status === 'pass').length, total: m.length };
 }
+
+// ─── Opiniones firmadas: plazo y aviso de riesgos (normas de recomendaciones de inversión) ───
+export const HORIZON: Record<string, string> = { corto: 'menos de 1 año', medio: 'de 1 a 3 años', largo: '3 años o más' };
+/** «a 3 años o más»; para operaciones antiguas con texto libre, ese texto. */
+export const horizonText = (h: string | null | undefined) => (!h ? null : HORIZON[h] ? `Plazo: ${HORIZON[h]}` : `Plazo: ${h}`);
+export const RISK_NOTE =
+  'Es una opinión general publicada para todos, no una recomendación adaptada a ti. Invertir en bolsa conlleva el riesgo de perder parte o todo el dinero, y lo que pasó antes no garantiza lo que pasará.';

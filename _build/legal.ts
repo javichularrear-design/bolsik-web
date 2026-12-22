@@ -140,17 +140,33 @@ export const LEGAL: Record<string, LegalDoc> = {
     ]
   },
   "opinions": {
-    "title": "Quién opina y cómo",
-    "updated": "Última actualización: 21 de diciembre de 2026",
-    "intro": "Bolsik publica opiniones sobre empresas concretas y marca en sus gráficos puntos de entrada y salida calculados con un método automático. Aquí te contamos quién firma las opiniones, cómo se calcula todo y qué intereses hay detrás.",
+    "title": "Quién opina y cómo se hacen los análisis",
+    "updated": "Última actualización: 22 de diciembre de 2026",
+    "intro": "Bolsik publica dos tipos de contenido: los estudios de cada empresa, hechos por un programa con datos oficiales, y las opiniones firmadas por Javier. Aquí te contamos cómo se hace cada cosa, cada cuánto se actualiza, quién firma y qué intereses hay detrás.",
     "sections": [
       {
         "h": "Quién firma",
         "p": "Todas las opiniones y operaciones las firma Javier Larrea, fundador y titular de Bolsik. Javier es estudiante y no es asesor financiero registrado. Bolsik no es una empresa de servicios de inversión ni está registrada en la CNMV."
       },
       {
-        "h": "Qué publicamos",
-        "p": "Dos cosas:\n· Reflexiones de Javier sobre los resultados que presenta una empresa, con dos valoraciones: cómo sale el negocio (favorable, neutral o desfavorable) y cómo ha reaccionado la bolsa (castigo exagerado, reacción lógica o subida exagerada).\n· Puntos de entrada y salida en el gráfico de cada empresa, calculados automáticamente con un método técnico fijo y público, el mismo para todas las empresas. El método está explicado en el propio gráfico, junto con cómo le habría ido en el pasado.\nLa ley europea (Reglamento 596/2014 sobre abuso de mercado) considera ambas cosas «recomendaciones de inversión». Son generales: las mismas para todo el mundo, sin tener en cuenta la situación de nadie. Cada persona puede interpretarlas según su criterio."
+        "h": "Los estudios: datos, no opiniones",
+        "p": "Cada estudio sale de las cuentas que la empresa presenta a la SEC (el regulador de la bolsa de EE. UU.): ventas, beneficio, deuda, caja, dividendos… Un programa los descarga, los ordena y los explica en sencillo. Nadie los retoca a mano ni opina en ellos. Comprobamos los datos con controles automáticos y comparándolos con lo que publican las propias empresas, pero pueden tener errores: si ves uno, escríbenos."
+      },
+      {
+        "h": "La nota de cada empresa",
+        "p": "La nota (de 0 a 100) compara a la empresa con las de su mismo grupo (por ejemplo, eléctricas con eléctricas) en cuatro partes: salud (deuda y liquidez), rentabilidad, crecimiento y calidad. Cada dato da de 1 a 10 puntos según dónde queda la empresa entre las de su grupo; la nota de cada parte es la media de sus datos, y la final, la media de las cuatro. Los bancos y las aseguradoras se miden con sus propios datos. La nota de calidad baja si la empresa ha tenido que rehacer cuentas, las ha presentado tarde o ha cambiado de auditor. La nota mide cómo está la empresa, no si su acción está cara o barata, y no es una recomendación de comprar ni vender."
+      },
+      {
+        "h": "Los grandes inversores",
+        "p": "En cada estudio puedes ver qué reglas de Benjamin Graham, Warren Buffett, Peter Lynch, Terry Smith y Joseph Piotroski cumple la empresa. Son las reglas que cada uno explicó en sus libros, cartas o estudios, aplicadas a los números de la empresa. No es lo que opinarían de ella: eso no lo sabemos."
+      },
+      {
+        "h": "Cada cuánto se actualiza",
+        "p": "Las cuentas se revisan cada noche y, cuando una empresa presenta resultados, el estudio se actualiza en menos de un día. El calendario de resultados se recalcula a diario. Las opiniones de Javier no se actualizan: cada una se queda como se publicó, con su fecha."
+      },
+      {
+        "h": "Las opiniones de Javier",
+        "p": "Además de los estudios, publicamos:\n· Reflexiones de Javier sobre los resultados que presenta una empresa, con dos valoraciones: cómo sale el negocio (favorable, neutral o desfavorable) y cómo ha reaccionado la bolsa (castigo exagerado, reacción lógica o subida exagerada), y a qué plazo piensa (menos de 1 año, de 1 a 3 años o 3 años o más).\n· Puntos de entrada y salida en el gráfico de cada empresa, calculados automáticamente con un método técnico fijo y público, el mismo para todas las empresas. El método está explicado en el propio gráfico, junto con cómo le habría ido en el pasado.\nLa ley europea (Reglamento 596/2014 sobre abuso de mercado) considera ambas cosas «recomendaciones de inversión». Son generales: las mismas para todo el mundo, sin tener en cuenta la situación de nadie. Cada persona puede interpretarlas según su criterio."
       },
       {
         "h": "Cómo se hacen",
@@ -166,7 +182,7 @@ export const LEGAL: Record<string, LegalDoc> = {
       },
       {
         "h": "Riesgos",
-        "p": "Las opiniones pueden equivocarse y los resultados pasados no garantizan los futuros. Invertir en bolsa puede hacerte perder parte o todo el dinero, y en acciones en dólares el tipo de cambio también influye. No inviertas dinero que vayas a necesitar pronto ni sigas una operación sin entender por qué y cuánto puedes perder."
+        "p": "Las opiniones pueden equivocarse y los resultados pasados no garantizan los futuros. Invertir en bolsa puede hacerte perder parte o todo el dinero, y en acciones en dólares el tipo de cambio también influye. No inviertas dinero que vayas a necesitar pronto ni sigas una operación sin entender por qué y cuánto puedes perder. Cada opinión lleva este aviso a la vista."
       },
       {
         "h": "Contacto",
