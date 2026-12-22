@@ -80,7 +80,7 @@ export function makeStudyPages({ data, A, layout, esc, today }) {
   };
   const pages = [];
   const cta = `<div class="cta-box"><p><b>Bolsik</b> te avisa cuando tus empresas presentan resultados y te lo explica en sencillo.</p><a class="ghost" href="mailto:contacto@bolsik.com?subject=Quiero%20probar%20Bolsik">Avísame cuando salga la app</a></div>`;
-  const disclaimer = `<p class="small">Datos de las cuentas que cada empresa presenta a la SEC (el regulador de la bolsa de EE. UU.), en millones de dólares. Los criterios son una forma de leer los números inspirada en Graham y Buffett. Nada de esto es una recomendación adaptada a ti: <a href="/no-asesoramiento/">aviso de no asesoramiento</a>.</p>`;
+  const disclaimer = `<p class="small">Datos de las cuentas que cada empresa presenta a la SEC (el regulador de la bolsa de EE. UU.), en millones de dólares. Los criterios de los grandes inversores son sus reglas publicadas aplicadas a estos números, no su opinión. Nada de esto es una recomendación adaptada a ti: <a href="/no-asesoramiento/">aviso de no asesoramiento</a>.</p>`;
 
   const opinionsHtml = (items) =>
     items
@@ -111,16 +111,20 @@ export function makeStudyPages({ data, A, layout, esc, today }) {
     const name = c.name.replace(/\s+\(The\)$/, '');
     const path = `/empresas/${slugOf(c.ticker)}/`;
     const when = whenText(c.next_results_est);
-    const crit = (title, intro, items) => {
-      const m = items.filter((x) => x.status === 'pass' || x.status === 'fail');
-      const ok = m.filter((x) => x.status === 'pass').length;
-      return `<section class="box"><h2>${title}</h2><p class="small">${intro}</p>${m.length ? `<p class="score"><b>${ok} de ${m.length}</b> criterios cumplidos de los que se pueden medir</p>` : ''}<ul class="crit">${items
-        .map((x) => {
-          const [ic, cls, lab] = ICON[x.status];
-          return `<li><span class="ic ${cls}" title="${lab}">${ic}</span><div><b>${esc(x.name)}</b> <span class="val">${esc(x.value)}</span><p class="small">${esc(x.rule)} ${esc(x.why)}</p></div></li>`;
+    const critList = (items) => `<ul class="crit">${items
+      .map((x) => {
+        const [ic, cls, lab] = ICON[x.status];
+        return `<li><span class="ic ${cls}" title="${lab}">${ic}</span><div><b>${esc(x.name)}</b> <span class="val">${esc(x.value)}</span><p class="small">${esc(x.rule)} ${esc(x.why)}</p></div></li>`;
+      })
+      .join('')}</ul>`;
+    // Los grandes inversores: plegado; cada uno con sus reglas publicadas aplicadas a la empresa.
+    const investorsHtml = (inv, nm) =>
+      `<section class="box"><details class="investors"><summary><h2>Los grandes inversores</h2><span class="small">¿Qué reglas de Graham, Buffett, Lynch y otros cumple ${esc(nm)}? Toca para verlo.</span></summary>${inv
+        .map((i) => {
+          const sc = A.investorScore(i.criteria);
+          return `<details class="investor"><summary><b>${esc(i.name)}</b> <span class="val">${sc.total ? `${sc.pass} de ${sc.total} reglas` : '—'}</span></summary><p>${esc(i.who)}</p><p class="small">${esc(i.idea)}</p>${critList(i.criteria)}</details>`;
         })
-        .join('')}</ul></section>`;
-    };
+        .join('')}<p class="small">Son las reglas que cada inversor explicó en sus libros, cartas o estudios, aplicadas a los números de la empresa. No sabemos qué opinaría cada uno de ella.</p></details></section>`;
     const bars = (rows, cls) => {
       const max = Math.max(1, ...rows.map((r) => Math.abs(r.v ?? 0)));
       return `<div class="bars">${rows
@@ -136,8 +140,6 @@ export function makeStudyPages({ data, A, layout, esc, today }) {
 <section class="box"><h2>En pocas palabras</h2><ul class="bullets">${s.summary.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
 ${healthHtml(c)}
 ${ops.length ? `<section class="box"><h2>Vichus Inc. · la opinión de Javier</h2>${opinionsHtml(ops)}<p class="small"><a href="/vichus/">Ver todo Vichus Inc.</a> · <a href="/quien-opina/">Quién opina y cómo</a></p></section>` : ''}
-${crit('Los criterios de Benjamin Graham', 'Lo que Graham, el maestro de Buffett, pedía en «El inversor inteligente» a una empresa para un inversor prudente.', s.graham)}
-${crit('Lo que busca Warren Buffett', 'Ideas que Buffett repite en sus cartas a los accionistas: un negocio bueno, duradero, con poca deuda y a un precio razonable.', s.buffett)}
 <section class="box"><h2>Datos clave · ejercicio ${last.fiscal_year}</h2><div class="metrics">
 ${metric('Ventas', A.fmtMoney(last.revenue))}${metric('Beneficio', A.fmtMoney(last.net_income))}${metric('EBITDA', A.fmtMoney(s.ebitda))}${metric('Beneficio por acción', last.eps_diluted == null ? '—' : `${A.fmtNum(last.eps_diluted)} $`)}
 ${metric('ROE medio (10 años)', A.fmtPct(s.roe10, 0))}${metric('Margen neto medio', A.fmtPct(s.netMargin10, 0))}${metric('Deuda a largo plazo', A.fmtMoney(last.long_term_debt))}${metric('Caja', A.fmtMoney(last.cash))}
@@ -169,6 +171,7 @@ ${
 ${bars([...s.years].reverse().map((y) => ({ l: y.fiscal_year, v: y.revenue, t: A.fmtMoney(y.revenue) })), 'blue')}
 <p class="small">Beneficio (en rojo, los años con pérdidas):</p>
 ${bars([...s.years].reverse().map((y) => ({ l: y.fiscal_year, v: y.net_income, t: A.fmtMoney(y.net_income) })), 'green')}</section>
+${investorsHtml(A.buildInvestors(years, null), shortName(name))}
 ${disclaimer}${cta}`
       : `<p class="crumbs"><a href="/empresas/">Empresas</a></p><h1>${esc(name)} <span class="tk">${esc(c.ticker)}</span></h1><p class="intro">Todavía no tenemos sus cuentas (puede que sea nueva en bolsa). Vuelve en unos días.</p>${cta}`;
     const desc = last

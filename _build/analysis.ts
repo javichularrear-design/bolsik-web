@@ -303,10 +303,7 @@ export function buildStudy(all: Annual[], price: number | null = null): Study {
     const evaluable = cs.filter((c) => c.status === 'pass' || c.status === 'fail');
     return { pass: evaluable.filter((c) => c.status === 'pass').length, total: evaluable.length };
   };
-  const g = count(graham), b = count(buffett);
-  if (g.total + b.total > 0) {
-    summary.push(`Cumple ${g.pass} de ${g.total} criterios de Graham y ${b.pass} de ${b.total} de Buffett que se pueden medir con sus cuentas.`);
-  }
+  void count;
 
   return { years, last, ebitda, currentRatio, roe10, netMargin10, revenueCagr, revenueCagrYears, profitableYears, dividend, graham, buffett, summary };
 }
@@ -528,4 +525,184 @@ export function scoreSummary(s: ScoreInput): string[] {
   }
   if (s.alerts.length) out.push(`Ojo: ${ALERT_TEXT[s.alerts[0]] ?? 'tiene alguna alerta en sus avisos oficiales.'}`);
   return out;
+}
+
+// ─── Los grandes inversores: sus criterios publicados, aplicados a la empresa ───
+// No es lo que cada uno opinaría (eso no lo sabemos): es comprobar, con las cuentas oficiales,
+// si la empresa cumple las reglas que ellos mismos explicaron en sus libros, cartas o estudios.
+
+export type Investor = { key: string; name: string; who: string; idea: string; criteria: Criterion[] };
+
+const pct = (a: number | null | undefined, b: number | null | undefined) => (isNum(a) && isNum(b) && b !== 0 ? (100 * a) / b : null);
+
+export function buildInvestors(all: Annual[], price: number | null = null): Investor[] {
+  const study = buildStudy(all, price);
+  const years = study.years; // del más reciente al más antiguo
+  const y0 = years[0], y1 = years[1];
+  const eps = years.filter((y) => isNum(y.eps_diluted)).map((y) => y.eps_diluted!);
+  const epsCagr5 = eps.length >= 6 && eps[0] > 0 && eps[5] > 0 ? cagr(eps[5], eps[0], 5) : null;
+  const de = y0 && isNum(y0.long_term_debt) && isNum(y0.equity) && y0.equity > 0 ? y0.long_term_debt / y0.equity : null;
+  const shares = years.filter((y) => isNum(y.shares_diluted));
+  const sharesChange5 = shares.length >= 6 ? (shares[0].shares_diluted! / shares[5].shares_diluted! - 1) * 100 : null;
+
+  // ── Peter Lynch ──
+  const lynch: Criterion[] = [
+    {
+      name: 'Crece a buen ritmo, sin pasarse',
+      rule: 'El beneficio por acción crece entre un 10 % y un 25 % al año (últimos 5 años). Lynch desconfiaba de crecimientos mucho más altos porque rara vez duran.',
+      value: epsCagr5 == null ? 'Sin datos de 5 años con beneficios' : `${fmtSignedPct(epsCagr5)} al año`,
+      status: epsCagr5 == null ? 'na' : epsCagr5 >= 10 && epsCagr5 <= 25 ? 'pass' : 'fail',
+      why: 'Una empresa que crece de forma sostenida hace subir su beneficio, y con el tiempo, su valor.',
+    },
+    {
+      name: 'Balance fuerte',
+      rule: 'La deuda a largo plazo es menos de la mitad del dinero de los accionistas.',
+      value: de == null ? 'Sin datos (o patrimonio negativo)' : `Deuda = ${fmtPct(100 * de, 0)} del patrimonio`,
+      status: de == null ? 'na' : de < 0.5 ? 'pass' : 'fail',
+      why: 'Una empresa con poca deuda no puede quebrar por culpa de los bancos en un mal año.',
+    },
+    {
+      name: 'Más caja que deuda',
+      rule: 'Tiene más dinero en caja que deuda a largo plazo.',
+      value: y0 && isNum(y0.cash) ? `Caja ${fmtMoney(y0.cash)} · deuda ${fmtMoney(y0.long_term_debt ?? 0)}` : '—',
+      status: y0 && isNum(y0.cash) ? (y0.cash >= (y0.long_term_debt ?? 0) ? 'pass' : 'fail') : 'na',
+      why: 'La caja da margen para aguantar crisis, comprar rivales o recomprar acciones.',
+    },
+    {
+      name: 'Recompra sus acciones',
+      rule: 'Hoy hay menos acciones que hace 5 años.',
+      value: sharesChange5 == null ? '—' : `${fmtSignedPct(sharesChange5)} acciones en 5 años`,
+      status: sharesChange5 == null ? 'na' : sharesChange5 < 0 ? 'pass' : 'fail',
+      why: 'Si la propia empresa compra sus acciones, cree que valen la pena, y cada accionista tiene un trozo mayor.',
+    },
+    {
+      name: 'Precio según su crecimiento (PEG)',
+      rule: 'El PER dividido entre el crecimiento del beneficio no pasa de 1.',
+      value: 'Necesita el precio de la acción',
+      status: 'price',
+      why: 'Pagar 20 veces el beneficio puede ser barato si crece un 25 % al año, y caro si crece un 5 %.',
+    },
+  ];
+
+  // ── Terry Smith ──
+  const roics = years.slice(0, 5).map((y) => {
+    const inv = isNum(y.equity) ? y.equity + (y.long_term_debt ?? 0) - (y.cash ?? 0) : null;
+    return isNum(y.operating_income) && inv && inv > 0 ? (100 * y.operating_income * 0.79) / inv : null;
+  }).filter(isNum);
+  const roic5 = roics.length >= 3 ? avg(roics) : null;
+  const gm = y0 ? pct(y0.gross_profit, y0.revenue) : null;
+  const fcf3 = years.slice(0, 3).filter((y) => isNum(y.operating_cash_flow) && isNum(y.net_income));
+  const conv = fcf3.length === 3 ? pct(fcf3.reduce((a, y) => a + y.operating_cash_flow! - (y.capex ?? 0), 0), fcf3.reduce((a, y) => a + y.net_income!, 0)) : null;
+  const revs = years.filter((y) => isNum(y.revenue) && y.revenue! > 0);
+  const revCagr5 = revs.length >= 6 ? cagr(revs[5].revenue, revs[0].revenue, 5) : null;
+  const smith: Criterion[] = [
+    {
+      name: 'Gana mucho con lo que invierte',
+      rule: 'Lo que gana el negocio (después de impuestos) es más del 20 % de lo invertido en él, de media en 5 años.',
+      value: roic5 == null ? 'Sin datos suficientes' : `${fmtPct(roic5, 0)} de media`,
+      status: roic5 == null ? 'na' : roic5 >= 20 ? 'pass' : 'fail',
+      why: 'Si cada euro que mete en el negocio le rinde mucho, puede crecer sin pedir dinero prestado.',
+    },
+    {
+      name: 'Margen bruto alto',
+      rule: 'De cada 100 $ que vende, le quedan al menos 50 $ tras pagar lo que cuesta fabricarlo o comprarlo.',
+      value: gm == null ? 'No lo publica' : `${fmtPct(gm, 0)}`,
+      status: gm == null ? 'na' : gm >= 50 ? 'pass' : 'fail',
+      why: 'Un margen bruto alto suele indicar una marca o un producto que los clientes no cambian por precio.',
+    },
+    {
+      name: 'El beneficio se convierte en dinero',
+      rule: 'Al menos 90 de cada 100 $ de beneficio llegan a la caja, tras invertir en el negocio (últimos 3 años).',
+      value: conv == null ? '—' : `${fmtNum(Math.min(conv, 999), 0)} de cada 100 $`,
+      status: conv == null ? 'na' : conv >= 90 ? 'pass' : 'fail',
+      why: 'El beneficio de las cuentas puede maquillarse; el dinero que entra en la caja, mucho menos.',
+    },
+    {
+      name: 'Poca deuda',
+      rule: 'La deuda a largo plazo es menor que el dinero de los accionistas.',
+      value: de == null ? 'Sin datos (o patrimonio negativo)' : `Deuda = ${fmtPct(100 * de, 0)} del patrimonio`,
+      status: de == null ? 'na' : de < 1 ? 'pass' : 'fail',
+      why: 'Una buena empresa no necesita endeudarse mucho para ir bien.',
+    },
+    {
+      name: 'Sigue creciendo',
+      rule: 'Sus ventas crecen más de un 5 % al año (últimos 5 años).',
+      value: revCagr5 == null ? '—' : `${fmtSignedPct(revCagr5)} al año`,
+      status: revCagr5 == null ? 'na' : revCagr5 >= 5 ? 'pass' : 'fail',
+      why: 'Una empresa de calidad tiene que poder reinvertir y seguir creciendo.',
+    },
+    {
+      name: 'No pagar de más',
+      rule: 'El dinero libre que genera al año, frente a lo que cuesta la empresa en bolsa, es razonable.',
+      value: 'Necesita el precio de la acción',
+      status: 'price',
+      why: 'Incluso la mejor empresa es mala compra si se paga demasiado por ella.',
+    },
+  ];
+
+  // ── Piotroski (F-Score): 9 pruebas de si la empresa está mejorando ──
+  const piotroski: Criterion[] = [];
+  if (y0 && y1) {
+    const roa = (y: Annual) => pct(y.net_income, y.total_assets);
+    const lev = (y: Annual) => pct(y.long_term_debt ?? 0, y.total_assets);
+    const cr = (y: Annual) => (isNum(y.current_assets) && isNum(y.current_liabilities) && y.current_liabilities > 0 ? y.current_assets / y.current_liabilities : null);
+    const gmY = (y: Annual) => pct(y.gross_profit, y.revenue);
+    const turn = (y: Annual) => (isNum(y.revenue) && isNum(y.total_assets) && y.total_assets > 0 ? y.revenue / y.total_assets : null);
+    const test = (name: string, rule: string, a: number | null, b: number | null, ok: (a: number, b: number) => boolean, fmt: (a: number, b: number) => string, why: string): Criterion => ({
+      name, rule, why,
+      value: a == null || b == null ? 'Sin datos' : fmt(a, b),
+      status: a == null || b == null ? 'na' : ok(a, b) ? 'pass' : 'fail',
+    });
+    const ry = `${y0.fiscal_year} frente a ${y1.fiscal_year}`;
+    piotroski.push(
+      test('Gana dinero', 'El beneficio del último año es positivo.', y0.net_income ?? null, 0, (a) => a > 0, (a) => fmtMoney(a), 'Lo primero: que el negocio dé beneficios.'),
+      test('Le entra dinero por el negocio', 'El flujo de caja de las operaciones es positivo.', y0.operating_cash_flow ?? null, 0, (a) => a > 0, (a) => fmtMoney(a), 'Que la caja confirme lo que dicen las cuentas.'),
+      test('Más rentable que el año anterior', `Su beneficio sobre activos sube (${ry}).`, roa(y0), roa(y1), (a, b) => a > b, (a, b) => `${fmtPct(a)} frente a ${fmtPct(b)}`, 'Una empresa que mejora suele seguir mejorando.'),
+      test('El dinero supera al beneficio', 'Le entra más dinero por el negocio que lo que dice su beneficio.', y0.operating_cash_flow ?? null, y0.net_income ?? null, (a, b) => a > b, (a, b) => `${fmtMoney(a)} frente a ${fmtMoney(b)}`, 'Si el beneficio es mayor que el dinero que entra, puede estar «inflado».'),
+      test('Menos deuda', `Su deuda a largo plazo pesa menos sobre sus activos (${ry}).`, lev(y0), lev(y1), (a, b) => a <= b, (a, b) => `${fmtPct(a)} frente a ${fmtPct(b)}`, 'Bajar deuda reduce el riesgo.'),
+      test('Más desahogo a corto plazo', `Tiene más activos corrientes por cada dólar que debe a corto plazo (${ry}).`, cr(y0), cr(y1), (a, b) => a > b, (a, b) => `${fmtNum(a)} frente a ${fmtNum(b)}`, 'Más margen para pagar las facturas del año.'),
+      test('No emite acciones nuevas', `El número de acciones no sube (${ry}).`, y0.shares_diluted ?? null, y1.shares_diluted ?? null, (a, b) => a <= b * 1.005, (a, b) => fmtSignedPct((a / b - 1) * 100), 'Emitir acciones puede ser señal de que le falta dinero.'),
+      test('Mejor margen bruto', `Le queda más de cada venta tras pagar lo que cuesta el producto (${ry}).`, gmY(y0), gmY(y1), (a, b) => a > b, (a, b) => `${fmtPct(a)} frente a ${fmtPct(b)}`, 'Mejores márgenes suelen indicar más poder frente a clientes y proveedores.'),
+      test('Saca más partido a lo que tiene', `Vende más por cada dólar de activos (${ry}).`, turn(y0), turn(y1), (a, b) => a > b, (a, b) => `${fmtNum(a)} frente a ${fmtNum(b)}`, 'Usar mejor sus fábricas, tiendas o máquinas es eficiencia.'),
+    );
+  }
+
+  return [
+    {
+      key: 'graham', name: 'Benjamin Graham',
+      who: 'Benjamin Graham (1894-1976), profesor de Warren Buffett y padre de la inversión en valor.',
+      idea: 'En «El inversor inteligente» dio una lista de requisitos para el inversor prudente: empresas grandes, solventes, con beneficios estables y a buen precio.',
+      criteria: study.graham,
+    },
+    {
+      key: 'buffett', name: 'Warren Buffett',
+      who: 'Warren Buffett (1930), presidente de Berkshire Hathaway durante casi 60 años.',
+      idea: 'En sus cartas anuales a los accionistas repite qué busca: negocios buenos y duraderos, con poca deuda, a un precio razonable.',
+      criteria: study.buffett,
+    },
+    {
+      key: 'lynch', name: 'Peter Lynch',
+      who: 'Peter Lynch (1944) gestionó el fondo Magellan de Fidelity de 1977 a 1990.',
+      idea: 'En «Un paso por delante de Wall Street» explica que buscaba empresas que crecen a buen ritmo, con poca deuda y a un precio acorde con su crecimiento.',
+      criteria: lynch,
+    },
+    {
+      key: 'smith', name: 'Terry Smith',
+      who: 'Terry Smith (1953) fundó en 2010 la gestora británica Fundsmith.',
+      idea: 'Resume su método en tres ideas: comprar buenas empresas, no pagar de más por ellas y no hacer nada (aguantarlas muchos años).',
+      criteria: smith,
+    },
+    {
+      key: 'piotroski', name: 'Joseph Piotroski',
+      who: 'Joseph Piotroski es profesor de contabilidad. En el año 2000 publicó un estudio con una puntuación de 9 pruebas (el «F-Score»).',
+      idea: 'Cada prueba mira si la empresa ha mejorado respecto al año anterior: beneficio, caja, deuda, márgenes y eficiencia. 8 o 9 aprobadas es muy buena señal; 0 a 2, mala.',
+      criteria: piotroski,
+    },
+  ];
+}
+
+/** «4 de 5»: criterios cumplidos de los que se pueden medir. */
+export function investorScore(cs: Criterion[]): { pass: number; total: number } {
+  const m = cs.filter((c) => c.status === 'pass' || c.status === 'fail');
+  return { pass: m.filter((c) => c.status === 'pass').length, total: m.length };
 }
