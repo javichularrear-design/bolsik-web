@@ -160,3 +160,8 @@ ul.ratios2 { list-style: none; padding-left: 22px; margin: 6px 0; }
 ul.ratios2 li { margin: 10px 0; }
 .off { opacity: .2; }
 .alert { color: #F5B942; margin-left: 22px; }
+details.investors > summary { cursor: pointer; list-style: none; }
+details.investors > summary::-webkit-details-marker { display: none; }
+details.investors > summary h2 { margin-bottom: 2px; }
+details.investor { border-top: 1px solid var(--line); padding: 8px 0; }
+details.investor > summary { cursor: pointer; }
