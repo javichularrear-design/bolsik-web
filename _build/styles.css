@@ -165,3 +165,19 @@ details.investors > summary::-webkit-details-marker { display: none; }
 details.investors > summary h2 { margin-bottom: 2px; }
 details.investor { border-top: 1px solid var(--line); padding: 8px 0; }
 details.investor > summary { cursor: pointer; }
+
+/* Tarjeta real de la portada */
+.ph-title small { font: 600 12px Inter, sans-serif; color: var(--muted); margin-left: 6px; }
+.ph-score { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+.ph-score b { font: 700 44px "Space Grotesk", sans-serif; line-height: 1; }
+.ph-score span { color: var(--text); font-weight: 600; font-size: 15px; }
+.ph-score small { color: var(--muted); font-weight: 400; font-size: 11px; }
+.ph-score b.good { color: #3DDC97; } .ph-score b.mid { color: #F5C451; } .ph-score b.bad { color: #FF6B6B; }
+.ph-pillars { list-style: none; margin: 0 0 10px; padding: 6px 14px; background: var(--card); border-radius: 16px; }
+.ph-pillars li { display: grid; grid-template-columns: 14px 1fr; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.ph-pillars li:last-child { border-bottom: 0; }
+.ph-pillars i { grid-row: span 2; width: 12px; height: 12px; border-radius: 50%; margin-top: 3px; background: var(--muted); }
+.ph-pillars i.good { background: #3DDC97; } .ph-pillars i.mid { background: #F5C451; } .ph-pillars i.bad { background: #FF6B6B; }
+.ph-pillars b { color: var(--text); font-size: 13px; } .ph-pillars span { color: var(--muted); font-size: 11px; }
+.ph-foot { color: var(--muted); font-size: 10.5px; margin: 0 4px 8px; line-height: 1.4; }
+.ph-link { display: block; text-align: center; font-size: 13px; font-weight: 600; color: var(--accent); padding: 6px; }

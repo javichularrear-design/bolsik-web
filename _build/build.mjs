@@ -41,7 +41,7 @@ const PAGES = [
 const LOGO = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5B9BFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20v-5M11 20V9M16 20V4"/></svg>`;
 
 function layout({ title, description, path, body }) {
-  const full = title ? `${title} · Bolsik` : 'Bolsik · Noticias de bolsa y bonos en español';
+  const full = title ? `${title} · Bolsik` : 'Bolsik · Las empresas de bolsa, explicadas en sencillo';
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -96,7 +96,7 @@ const studies = makeStudyPages({ data, A, layout, esc, today });
 const short = (n) => n.replace(/\s*\(.*\)$/, '').replace(/,?\s+(Inc\.|Corporation|Company|plc)$/i, '').replace(/\s+\(The\)$/, '');
 const homeStudies = `<section class="studies"><div class="wrap">
   <h2>Estudios de empresas</h2>
-  <p class="lead2">Las 500 empresas del S&amp;P 500 con sus cuentas oficiales, explicadas en sencillo: qué ganan, cuánto deben, sus dividendos y si cumplen los criterios de Graham y Buffett.</p>
+  <p class="lead2">Las 500 empresas del S&amp;P 500 con sus cuentas oficiales, explicadas en sencillo: qué ganan, cuánto deben, sus dividendos y su nota frente a las de su sector.</p>
   ${studies.upcoming.length ? `<h3>Próximos resultados</h3><div class="cos">${studies.upcoming.map((c) => `<a class="co" href="/empresas/${slugOf(c.ticker)}/"><b>${esc(short(c.name))}</b><span>${esc(studies.whenText(c.next_results_est) ?? '')}</span></a>`).join('')}</div>` : ''}
   <h3>Destacadas</h3>
   <div class="cos">${studies.featured.map((c) => `<a class="co" href="/empresas/${slugOf(c.ticker)}/"><b>${esc(short(c.name))}</b><span>${esc(c.ticker)}</span></a>`).join('')}</div>
@@ -104,37 +104,36 @@ const homeStudies = `<section class="studies"><div class="wrap">
 </div></section>`;
 
 // --- Portada ---
+// La tarjeta del móvil es una nota real del día (nada de ejemplos inventados).
+const heroPick = ['KO', 'AAPL', 'MSFT', 'COST'].map((t) => (data.scores ?? []).find((x) => x.ticker === t && x.score != null && x.salud != null)).find(Boolean);
+const heroCo = heroPick && (data.companies ?? []).find((c) => c.ticker === heroPick.ticker);
+const lampCls = (v) => (v == null ? 'off' : v >= 60 ? 'good' : v >= 40 ? 'mid' : 'bad');
+const heroCard = heroPick && heroCo ? `<div class="phone" aria-label="Ejemplo real: la nota de ${esc(short(heroCo.name))}">
+    <div class="screen">
+      <p class="ph-title">${esc(short(heroCo.name))} <small>${esc(heroPick.ticker)}</small></p>
+      <div class="ph-score"><b class="${lampCls(heroPick.score)}">${heroPick.score}</b><span>${esc(heroPick.label)}<br><small>de 100, frente a ${heroPick.peer_n} empresas de su sector</small></span></div>
+      <ul class="ph-pillars">${A.PILLARS.map((p) => `<li><i class="${lampCls(heroPick[p.key])}"></i><b>${esc(p.name)}</b><span>${esc(p.question)}</span></li>`).join('')}</ul>
+      <p class="ph-foot">Cuentas oficiales (SEC)${heroPick.as_of ? ` hasta el ${esc(heroPick.as_of.split('-').reverse().join('/'))}` : ''}. Mide cómo está la empresa, no si su acción está cara.</p>
+      <a class="ph-link" href="/empresas/${slugOf(heroPick.ticker)}/">Ver su estudio ›</a>
+    </div>
+  </div>` : '';
+
 const home = layout({
   title: '',
   path: '/',
-  description: 'Noticias de bolsa y bonos en cinco líneas, estudios de las 500 empresas del S&P 500 y el calendario de resultados, explicado para quien empieza a invertir. Gratis y sin anuncios.',
+  description: 'Las 500 empresas del S&P 500 con sus cuentas oficiales y una nota de 0 a 100 explicada en sencillo, sus resultados y el calendario. Gratis y sin anuncios.',
   body: `<main>
 <section class="hero"><div class="wrap hero-in">
   <div class="hero-text">
     <p class="kicker">Gratis · En español · Sin anuncios</p>
-    <h1>La bolsa, explicada para quien empieza.</h1>
-    <p class="lead">Las noticias de bolsa y bonos en cinco líneas, el estudio de cada empresa del S&amp;P 500 con sus cuentas oficiales y cuándo presenta resultados. Todo en español y sin jerga.</p>
+    <h1>Mira cómo está una empresa por dentro antes de comprarla.</h1>
+    <p class="lead">Las 500 mayores empresas de EE. UU., con sus cuentas oficiales y una nota de 0 a 100 explicada en sencillo. También sus resultados, cuándo los presentan y las noticias de bolsa y bonos. Gratis y sin anuncios.</p>
     <div class="cta">
       <a class="ghost" href="mailto:${MAIL}?subject=Quiero%20probar%20Bolsik">Avísame cuando salga</a>
       <span class="badge">Pronto en iPhone</span>
     </div>
   </div>
-  <div class="phone" aria-hidden="true">
-    <div class="screen">
-      <p class="ph-title">Inicio</p>
-      <div class="ph-tabs"><span class="on">Acciones</span><span>Bonos</span></div>
-      <article class="ph-card">
-        <div class="ph-src"><i style="background:#0F5C8C">5D</i><b>Cinco Días</b><em>+3</em><small>12 min</small></div>
-        <h3>El Ibex 35 cierra la semana con una subida del 2,1 % impulsado por la banca</h3>
-        <div class="ph-chips"><span>Mercados</span><span class="tk">SAN</span><span class="tk">BBVA</span></div>
-        <p>Los bancos lideraron las alzas tras los resultados mejores de lo esperado. El selectivo encadena tres semanas en positivo…</p>
-      </article>
-      <article class="ph-card dim">
-        <div class="ph-src"><i style="background:#1F55C6">BCE</i><b>BCE</b><small>1 h</small></div>
-        <h3>El BCE mantiene los tipos y deja la puerta abierta a un recorte en primavera</h3>
-      </article>
-    </div>
-  </div>
+${heroCard}
 </div></section>
 
 ${homeStudies}
@@ -145,7 +144,7 @@ ${homeStudies}
     <div class="feat"><h3>Resúmenes de verdad</h3><p>Cada noticia en unas cinco líneas, con las cifras clave y por qué importa. Si diez medios cuentan lo mismo, lo ves una sola vez.</p></div>
     <div class="feat"><h3>Mis acciones</h3><p>Elige las empresas que te interesan y ten sus noticias juntas, también las pequeñas que no salen en portada. Apunta tu cartera si quieres.</p></div>
     <div class="feat"><h3>Bonos y Letras</h3><p>Tipos de las Letras del Tesoro, del bono español, el alemán o el de EE. UU., con una calculadora para saber cuánto te darían.</p></div>
-    <div class="feat"><h3>Estudios de empresas</h3><p>Las 500 del S&amp;P 500 con sus cuentas oficiales: qué ganan, cuánto deben, sus dividendos, cuándo presentan resultados y si cumplen los criterios de Graham y Buffett.</p></div>
+    <div class="feat"><h3>Estudios de empresas</h3><p>Las 500 del S&amp;P 500 con sus cuentas oficiales: qué ganan, cuánto deben, sus dividendos, cuándo presentan resultados y qué reglas de los grandes inversores cumplen.</p></div>
   </div>
 </div></section>
 

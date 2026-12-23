@@ -191,10 +191,10 @@ ${disclaimer}${cta}`
     path: '/empresas/',
     html: layout({
       title: 'Estudios de las empresas del S&P 500',
-      description: 'Las 500 empresas del S&P 500 explicadas en sencillo: cuentas oficiales, dividendos, últimos resultados y los criterios de Graham y Buffett.',
+      description: 'Las 500 empresas del S&P 500 explicadas en sencillo: cuentas oficiales, dividendos, últimos resultados y su nota de 0 a 100.',
       path: '/empresas/',
       body: `<main class="wrap doc"><h1>Estudios de empresas</h1>
-<p class="intro">Las 500 empresas del S&amp;P 500 con sus cuentas oficiales: qué ganan, cuánto deben, sus dividendos, sus últimos resultados y si cumplen los criterios de Graham y Buffett. Explicado para quien empieza.</p>
+<p class="intro">Las 500 empresas del S&amp;P 500 con sus cuentas oficiales: qué ganan, cuánto deben, sus dividendos, sus últimos resultados y su nota frente a las de su sector. Explicado para quien empieza.</p>
 <input id="q" class="search" type="search" placeholder="Busca: Apple, NVDA, Coca-Cola…" autocomplete="off">
 <section id="dest"><h2>Destacadas</h2><div class="cos">${featured.map(link).join('')}</div></section>
 ${sectors.map((sec) => `<section class="sec"><h2>${esc(sec)}</h2><div class="cos">${companies.filter((c) => c.sector === sec).sort((a, b) => a.name.localeCompare(b.name, 'es')).map(link).join('')}</div></section>`).join('')}
