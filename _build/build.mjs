@@ -55,6 +55,18 @@ function layout({ title, description, path, body }) {
 <meta property="og:url" content="https://bolsik.com${path}">
 <meta property="og:image" content="https://bolsik.com/icon-256.png">
 <meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bolsik">
+<meta name="twitter:card" content="summary">
+<meta name="application-name" content="Bolsik">
+<meta name="apple-mobile-web-app-title" content="Bolsik">${path === '/' ? `
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': 'https://bolsik.com/#web', url: 'https://bolsik.com/', name: 'Bolsik', alternateName: 'Bolsik: bolsa en sencillo', inLanguage: 'es', description, publisher: { '@id': 'https://bolsik.com/#org' } },
+    { '@type': 'Organization', '@id': 'https://bolsik.com/#org', name: 'Bolsik', url: 'https://bolsik.com/', logo: 'https://bolsik.com/icon-256.png', email: 'contacto@bolsik.com', sameAs: ['https://www.instagram.com/bolsikapp/'] },
+  ],
+})}</script>` : ''}
 <meta name="theme-color" content="#0B0E13">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
@@ -202,6 +214,11 @@ write('404.html', notFound);
 write('CNAME', 'bolsik.com\n');
 write('robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://bolsik.com/sitemap.xml\n');
 const urls = ['/', ...studies.pages.map((p) => p.path), ...PAGES.map((p) => `/${p.slug}/`), '/contacto/'];
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>https://bolsik.com${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+// lastmod = día de la generación: las páginas cambian con los datos de cada día y así
+// los buscadores saben que deben volver a leerlas.
+const hoy = new Date().toISOString().slice(0, 10);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>https://bolsik.com${u}</loc><lastmod>${hoy}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+// Clave de IndexNow (Bing, Yandex y otros): es pública por diseño; prueba que la web es nuestra.
+write('55f092da130cc6945974e08a82c581c5.txt', '55f092da130cc6945974e08a82c581c5\n');
 for (const f of ['styles.css', 'favicon.png', 'favicon.ico', 'icon-192.png', 'apple-touch-icon.png', 'icon-256.png', 'fonts']) cpSync(join(here, f), join(out, f), { recursive: true, force: true });
 console.log('Web generada en', out);

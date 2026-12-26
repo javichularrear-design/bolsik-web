@@ -22,4 +22,16 @@ jobs:
           git config user.name "Bolsik"
           git config user.email "contacto@bolsik.com"
           git add -A
-          git diff --cached --quiet || (git commit -m "Datos del $(date -u +%F)" && git push)
+          git diff --cached --quiet || (git commit -m "Datos del $(date -u +%F)" && git push && echo "CAMBIOS=1" >> "$GITHUB_ENV")
+      # Avisa a Bing (y con él a DuckDuckGo, Yahoo y Ecosia) y a Yandex de las páginas que han cambiado.
+      # Google no usa IndexNow: para Google está Search Console y el sitemap.
+      - name: Avisar a los buscadores (IndexNow)
+        if: env.CAMBIOS == '1'
+        continue-on-error: true
+        run: |
+          URLS=$(git diff --name-only HEAD~1 HEAD -- '*.html' | grep -v '^404' | sed -e 's#index\.html$##' -e 's#^#https://bolsik.com/#' | head -9000 | jq -R . | jq -s -c .)
+          [ "$URLS" = "[]" ] && exit 0
+          curl -s -o /dev/null -w "IndexNow: %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -d "{\"host\":\"bolsik.com\",\"key\":\"55f092da130cc6945974e08a82c581c5\",\"keyLocation\":\"https://bolsik.com/55f092da130cc6945974e08a82c581c5.txt\",\"urlList\":$URLS}"
+
