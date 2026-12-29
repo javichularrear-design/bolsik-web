@@ -5,7 +5,7 @@ export type LegalDoc = { title: string; updated: string; intro: string; sections
 export const LEGAL: Record<string, LegalDoc> = {
   "privacy": {
     "title": "Política de privacidad",
-    "updated": "Última actualización: 12 de diciembre de 2026",
+    "updated": "Última actualización: 29 de diciembre de 2026",
     "intro": "Aquí te contamos, sin letra pequeña, qué datos tuyos usa Bolsik, para qué y qué derechos tienes. Cumple el Reglamento General de Protección de Datos (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD).",
     "sections": [
       {
@@ -14,7 +14,7 @@ export const LEGAL: Record<string, LegalDoc> = {
       },
       {
         "h": "2. Qué datos usamos",
-        "p": "• Los de tu cuenta: nombre, email y contraseña (guardada cifrada; nunca la vemos).\n• Lo que haces en la app: las acciones y los bonos que sigues y los avisos de «Reportar un error» que nos envías.\n• Tu cartera, solo si la apuntas: qué acciones compraste, cuántas y a qué precio. La escribes tú a mano y solo la ves tú.\n• Datos técnicos: los que tu móvil envía al conectarse (dirección IP, modelo, sistema e idioma), para que la app funcione y sea segura.\nNo pedimos ni guardamos datos bancarios, del bróker ni tu DNI. Bolsik no se conecta a tu bróker."
+        "p": "• Los de tu cuenta: nombre, email y contraseña (guardada cifrada; nunca la vemos).\n• Lo que haces en la app: las acciones y los bonos que sigues y los avisos de «Reportar un error» que nos envías.\n• Tu cartera, solo si la apuntas: qué acciones compraste, cuántas y a qué precio. La escribes tú a mano y solo la ves tú.\n• Datos técnicos: los que tu móvil envía al conectarse (dirección IP, modelo, sistema e idioma), para que la app funcione y sea segura.\n• En la web bolsik.com contamos las visitas sin cookies y sin identificarte: solo qué página se abre, cuándo, desde qué web llegas (por ejemplo, Google o Instagram) y si es móvil u ordenador. El contador no apunta tu IP ni nada que permita saber quién eres (como en cualquier web, el servidor la ve un momento al conectarte).\nNo pedimos ni guardamos datos bancarios, del bróker ni tu DNI. Bolsik no se conecta a tu bróker."
       },
       {
         "h": "3. Para qué y con qué base legal",

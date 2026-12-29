@@ -38,6 +38,17 @@ const PAGES = [
   { slug: 'quien-opina', key: 'opinions' },
 ];
 
+// Contador de visitas sin cookies: apunta la página, el dominio de origen, la campaña (utm_source)
+// y si es móvil u ordenador. No guarda IP ni nada que identifique a nadie. Ignora robots y pruebas.
+const CONTADOR = `(function(){try{
+if(navigator.webdriver||/bot|crawl|spider|preview|headless/i.test(navigator.userAgent)||location.hostname!=='bolsik.com'&&location.hostname!=='www.bolsik.com')return;
+var r='';try{var h=new URL(document.referrer).hostname;if(h&&!/(^|\\.)bolsik\\.com$/.test(h))r=h.replace(/^www\\./,'')}catch(e){}
+var q=new URLSearchParams(location.search);
+fetch('https://uhfhruroyhkybggrvugr.supabase.co/rest/v1/rpc/log_visit',{method:'POST',keepalive:true,
+headers:{'apikey':'sb_publishable_qAX6cucKQhbqpK1qUNykzQ_wTUX7-nF','Content-Type':'application/json'},
+body:JSON.stringify({p_path:location.pathname,p_ref:r||null,p_src:q.get('utm_source'),p_device:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'movil':'ordenador'})}).catch(function(){});
+}catch(e){}})();`;
+
 const LOGO = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5B9BFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20v-5M11 20V9M16 20V4"/></svg>`;
 
 function layout({ title, description, path, body }) {
@@ -86,6 +97,7 @@ ${body}
   <p>Bolsik informa; no da consejos de inversión. Invertir conlleva riesgo de perder dinero.</p>
   <p>© ${new Date().getFullYear()} Bolsik. Sin anuncios y sin cookies de seguimiento.</p>
 </div></footer>
+<script>${CONTADOR}</script>
 </body>
 </html>
 `;
